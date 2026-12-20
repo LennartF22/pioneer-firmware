@@ -446,6 +446,7 @@ def build_image(
         path_update_pj190upi: str,
         path_root_extdata: str,
         path_root_cache: str,
+        extdata_sectors: int,
 ):
     with zipfile.ZipFile(path_update) as zip:
         dist_image_pj190bot = PioneerDistImagePJ190BOT(zip.open(path_update_pj190bot))
@@ -515,7 +516,7 @@ def build_image(
         slot_pj190plt_content = ImageSlotPartition(0x25100200 // 512, 0x3FFFFE00 // 512)
         slot_pj190dat_content = ImageSlotPartition(0x6D100200 // 512, 0x1FFFFE00 // 512)
 
-        slot_fs_extdata = ImageSlotPartition(4622336, 10420224)
+        slot_fs_extdata = ImageSlotPartition(4622336, extdata_sectors)
         slot_fs_cache = ImageSlotPartition(3311617, 262143)
 
         part_table = PartitionTable(
@@ -655,6 +656,12 @@ PLATFORMS = {
 }
 
 
+EXTDATA_SECTORS = {
+    1: 10420224,  # 8 GB layout
+    2: 25575424,  # 16 GB layout
+}
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(
         description='Pioneer head unit firmware image builder.',
@@ -687,10 +694,18 @@ if __name__ == '__main__':
         help='Path to a .tar archive for initializing the "cache" partition.'
     )
     parser.add_argument(
-        '--variant',
+        '--lcd-type',
         type=int,
+        choices=[0, 1],
         default=1,
-        help='Device variant (different hardware variants, like maybe different screens?).',
+        help='LCD type (0: 6.2-inch, 1: 6.94-inch).',
+    )
+    parser.add_argument(
+        '--sd-type',
+        type=int,
+        choices=EXTDATA_SECTORS.keys(),
+        default=1,
+        help='SD card partition layout type (1: 8 GB layout, 2: 16 GB layout).',
     )
     parser.add_argument(
         '-v', '--verbose',
@@ -700,8 +715,11 @@ if __name__ == '__main__':
 
     args = parser.parse_args()
 
-    platform = PLATFORMS[args.platform]
     VERBOSE = args.verbose
+
+    platform = PLATFORMS[args.platform]
+    variant = args.lcd_type + (4 if args.sd_type == 2 else 0)
+    extdata_sectors = EXTDATA_SECTORS[args.sd_type]
 
     def platform_format(template: str):
         return template.format(
@@ -721,6 +739,7 @@ if __name__ == '__main__':
         platform_format(platform['update_paths']['USERAPI']),
         args.path_root_extdata,
         args.path_root_cache,
+        extdata_sectors,
     )
 
     print('OK')
