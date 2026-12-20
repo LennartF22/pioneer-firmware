@@ -584,7 +584,7 @@ def build_image(
             part_table.write(file)
 
 
-PLATFORMS = {
+TARGETS = {
     'AVH18': {
         'part_info': PioneerPartInfo(
             0x1020000,  # Originally shipped firmware, 0x1020000 = v1.02
@@ -653,6 +653,23 @@ PLATFORMS = {
             'USERAPI': 'AVIC19/USERAPI/PJ190UPI.PRG',
         },
     },
+    'AVIC20': {
+        'part_info': PioneerPartInfo(
+            0x1000000,  # Originally shipped firmware, 0x1000000 = v1.00
+            'CVJ3973-A',  # TODO
+            'CVJ3973-A',  # TODO
+            'PJDZ5-1-A',  # TODO
+        ),
+        'update_paths': {
+            'BOOT': 'AVIC20/BOOT/PJ200BOT.PRG',
+            'RECOVERY': 'AVIC20/RECOVERY/PJ200REC.PRG',
+            'PLATFORM': 'AVIC20/PLATFORM/PJ200PLT.PRG',
+            'SNAPSHOT': 'AVIC20/SNAPSHOT/SNAPSHOT_{variant}.PRG',
+            'HIBENDIR': 'AVIC20/HIBENDIR/HIBENDIR.PRG',
+            'USERDATA': 'AVIC20/USERDATA/PJ200DAT_{variant}.PRG',
+            'USERAPI': 'AVIC20/USERAPI/PJ200UPI.PRG',
+        },
+    },
 }
 
 
@@ -673,10 +690,10 @@ if __name__ == '__main__':
         help='Path for the resulting firmware image (.img).',
     )
     parser.add_argument(
-        'platform',
-        metavar='PLATFORM',
-        choices=PLATFORMS.keys(),
-        help='Device platform.',
+        'target',
+        metavar='TARGET',
+        choices=TARGETS.keys(),
+        help='Target generation.',
     )
     parser.add_argument(
         'path_update',
@@ -717,26 +734,26 @@ if __name__ == '__main__':
 
     VERBOSE = args.verbose
 
-    platform = PLATFORMS[args.platform]
+    target = TARGETS[args.target]
     variant = args.lcd_type + (4 if args.sd_type == 2 else 0)
     extdata_sectors = EXTDATA_SECTORS[args.sd_type]
 
-    def platform_format(template: str):
-        return template.format(
-            variant=args.variant,
+    def get_update_path(name: str) -> str:
+        return target['update_paths'][name].format(
+            variant=variant,
         )
 
     build_image(
         args.path_image,
-        platform['part_info'],
+        target['part_info'],
         args.path_update,
-        platform_format(platform['update_paths']['BOOT']),
-        platform_format(platform['update_paths']['RECOVERY']),
-        platform_format(platform['update_paths']['PLATFORM']),
-        platform_format(platform['update_paths']['SNAPSHOT']),
-        platform_format(platform['update_paths']['HIBENDIR']),
-        platform_format(platform['update_paths']['USERDATA']),
-        platform_format(platform['update_paths']['USERAPI']),
+        get_update_path('BOOT'),
+        get_update_path('RECOVERY'),
+        get_update_path('PLATFORM'),
+        get_update_path('SNAPSHOT'),
+        get_update_path('HIBENDIR'),
+        get_update_path('USERDATA'),
+        get_update_path('USERAPI'),
         args.path_root_extdata,
         args.path_root_cache,
         extdata_sectors,
